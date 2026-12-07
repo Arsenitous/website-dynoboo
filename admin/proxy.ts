@@ -1,6 +1,6 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/setup", "/api/telegram-webhook", "/_next", "/favicon.ico", "/Logo_DynoBoo.png"];
+const PUBLIC_PATHS = ["/login", "/api/auth", "/api/setup", "/api/telegram-webhook", "/api/health", "/_next", "/favicon.ico", "/Logo_DynoBoo.png"];
 
 // Daftar pemetaan endpoint API ke modul
 const ROUTE_MODULE_MAP: Record<string, string> = {
@@ -69,15 +69,18 @@ export async function proxy(request: NextRequest) {
       }
 
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const supabaseKey =
+        process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
       if (supabaseUrl && supabaseKey) {
         try {
+          const headers: Record<string, string> = {
+            'apikey': supabaseKey,
+            ...(supabaseKey.startsWith('sb_') ? {} : { 'Authorization': `Bearer ${supabaseKey}` }),
+          };
           const res = await fetch(`${supabaseUrl}/rest/v1/admin_users?username=eq.${encodeURIComponent(username)}&select=role,permissions`, {
-            headers: {
-              'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`
-            }
+            headers,
           });
 
           if (res.ok) {

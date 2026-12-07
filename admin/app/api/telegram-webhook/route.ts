@@ -1,11 +1,13 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function sendTelegramMessage(chatId: number | string, text: string) {
   if (!TELEGRAM_BOT_TOKEN) {
@@ -49,7 +51,7 @@ async function saveToSupabase(data: {
     headers: {
       "Content-Type": "application/json",
       "apikey": SUPABASE_KEY,
-      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      ...(SUPABASE_KEY.startsWith("sb_") ? {} : { "Authorization": `Bearer ${SUPABASE_KEY}` }),
       "Prefer": "return=representation",
     },
     body: JSON.stringify([{ ...data, status: "PENDING" }]),
